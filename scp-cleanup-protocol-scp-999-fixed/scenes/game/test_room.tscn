@@ -1,0 +1,207 @@
+[gd_scene load_steps=7 format=3 uid="uid://test_room_scp"]
+
+[ext_resource type="Script" path="res://scripts/room_manager.gd" id="1_manager"]
+[ext_resource type="PackedScene" path="res://scenes/game/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/game/trash.tscn" id="3_trash"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="4_hud"]
+
+[sub_resource type="Environment" id="Environment_bloom"]
+background_mode = 1
+background_color = Color(0.06, 0.06, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.25, 0.27, 0.32, 1)
+ambient_light_energy = 0.35
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.7
+glow_strength = 1.0
+glow_bloom = 0.5
+glow_hdr_threshold = 0.9
+fog_enabled = true
+fog_light_color = Color(0.12, 0.13, 0.18, 1)
+fog_density = 0.012
+
+[sub_resource type="StandardMaterial3D" id="Mat_wall"]
+albedo_color = Color(0.35, 0.36, 0.38, 1)
+roughness = 0.85
+metallic = 0.05
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.22, 0.23, 0.25, 1)
+roughness = 0.7
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(18, 0.3, 18)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(18, 0.3, 18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall"]
+size = Vector3(18, 4.5, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall"]
+size = Vector3(18, 4.5, 0.4)
+
+[node name="TestRoom" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_bloom")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 4, 10, 2)
+light_color = Color(0.85, 0.88, 0.95, 1)
+light_energy = 1.1
+shadow_enabled = true
+
+[node name="AmbientLight2" type="OmniLight3D" parent="."]
+light_color = Color(0.1, 0.12, 0.15, 1)
+light_energy = 0.15
+omni_range = 20.0
+shadow_enabled = false
+
+[node name="FillLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
+light_color = Color(0.7, 0.75, 0.85, 1)
+light_energy = 0.8
+omni_range = 14.0
+
+[node name="Floor" type="StaticBody3D" parent="."]
+collision_layer = 1
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("BoxMesh_floor")
+surface_material_override/0 = SubResource("Mat_floor")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("BoxShape3D_floor")
+
+[node name="WallNorth" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, -9)
+collision_layer = 1
+
+[node name="Mesh" type="MeshInstance3D" parent="WallNorth"]
+mesh = SubResource("BoxMesh_wall")
+surface_material_override/0 = SubResource("Mat_wall")
+
+[node name="Col" type="CollisionShape3D" parent="WallNorth"]
+shape = SubResource("BoxShape3D_wall")
+
+[node name="WallSouth" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, 9)
+collision_layer = 1
+
+[node name="Mesh" type="MeshInstance3D" parent="WallSouth"]
+mesh = SubResource("BoxMesh_wall")
+surface_material_override/0 = SubResource("Mat_wall")
+
+[node name="Col" type="CollisionShape3D" parent="WallSouth"]
+shape = SubResource("BoxShape3D_wall")
+
+[node name="WallWest" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9, 2.25, 0)
+collision_layer = 1
+
+[node name="Mesh" type="MeshInstance3D" parent="WallWest"]
+mesh = SubResource("BoxMesh_wall")
+surface_material_override/0 = SubResource("Mat_wall")
+
+[node name="Col" type="CollisionShape3D" parent="WallWest"]
+shape = SubResource("BoxShape3D_wall")
+
+[node name="WallEast" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 9, 2.25, 0)
+collision_layer = 1
+
+[node name="Mesh" type="MeshInstance3D" parent="WallEast"]
+mesh = SubResource("BoxMesh_wall")
+surface_material_override/0 = SubResource("Mat_wall")
+
+[node name="Col" type="CollisionShape3D" parent="WallEast"]
+shape = SubResource("BoxShape3D_wall")
+
+[node name="Ceiling" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6, 0)
+mesh = SubResource("BoxMesh_floor")
+surface_material_override/0 = SubResource("Mat_wall")
+
+[node name="RoomManager" type="Node3D" parent="."]
+script = ExtResource("1_manager")
+room_id = "scp_999"
+trash_scene = ExtResource("3_trash")
+spawn_points_path = NodePath("SpawnPoints")
+
+[node name="SpawnPoints" type="Node3D" parent="RoomManager"]
+
+[node name="P1" type="Marker3D" parent="RoomManager/SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.2, -5)
+[node name="P2" type="Marker3D" parent="RoomManager/SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -6)
+[node name="P3" type="Marker3D" parent="RoomManager/SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.2, -5)
+[node name="P4" type="Marker3D" parent="RoomManager/SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.2, 0)
+[node name="P5" type="Marker3D" parent="RoomManager/SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.2, 0)
+[node name="P6" type="Marker3D" parent="RoomManager/SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.2, 5)
+[node name="P7" type="Marker3D" parent="RoomManager/SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 6)
+[node name="P8" type="Marker3D" parent="RoomManager/SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.2, 5)
+[node name="P9" type="Marker3D" parent="RoomManager/SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.2, 2)
+[node name="P10" type="Marker3D" parent="RoomManager/SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.2, -2)
+[node name="P11" type="Marker3D" parent="RoomManager/SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.2, -3)
+[node name="P12" type="Marker3D" parent="RoomManager/SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.2, 3)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 5)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("4_hud")
+
+[node name="TrashLabel" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 450.0
+offset_bottom = 50.0
+theme_override_font_sizes/font_size = 20
+text = "Осталось отходов: —"
+
+[node name="ToolLabel" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 55.0
+offset_right = 450.0
+offset_bottom = 85.0
+theme_override_font_sizes/font_size = 18
+text = "Инструмент: Швабра"
+
+[node name="CurrencyLabel" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 90.0
+offset_right = 300.0
+offset_bottom = 120.0
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.8, 0.85, 0.7, 1)
+text = "Кредиты: 0"
+
+[node name="MessageLabel" type="Label" parent="HUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -40.0
+offset_right = 220.0
+offset_bottom = 40.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(0.9, 0.95, 0.8, 1)
+text = "КОМНАТА ОЧИЩЕНА"
+horizontal_alignment = 1
+vertical_alignment = 1
