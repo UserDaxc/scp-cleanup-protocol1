@@ -105,8 +105,11 @@ func _make_player3d(player_name: String, path: String, vol: float, loop: bool) -
 		push_warning("SCP-096: не загружен звук %s" % path)
 	else:
 		stream = stream.duplicate()
-		if loop and stream is AudioStreamWAV:
-			(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+		if loop:
+			if stream is AudioStreamWAV:
+				(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+			elif stream is AudioStreamMP3:
+				(stream as AudioStreamMP3).loop = true
 		p.stream = stream
 	p.volume_db = vol + _sfx_extra()
 	# Вешаем на модель, чтобы 3D-звук ехал вместе со скромником
@@ -118,21 +121,21 @@ func _make_player3d(player_name: String, path: String, vol: float, loop: bool) -
 
 
 func _build_audio() -> void:
-	_sfx_idle = _make_player3d("SfxIdle", "res://assets/audio/scp096_idle.wav", -4.0, true)
+	_sfx_idle = _make_player3d("SfxIdle", "res://assets/audio/scp-096-skromnik-3.mp3", -4.0, true)
 	_sfx_getup = _make_player3d("SfxGetup", "res://assets/audio/scp096_whimper.wav", 0.0, true)
 	_sfx_panic = _make_player3d("SfxPanic", "res://assets/audio/scp096_rage.wav", 3.0, false)
 	# 3D + 2D дубль: 2D гарантирует, что крик погони слышен
-	_sfx_chase = _make_player3d("SfxChase", "res://assets/audio/scp096_chase.wav", 8.0, true)
+	_sfx_chase = _make_player3d("SfxChase", "res://assets/audio/scp-096-chasing.mp3", 8.0, true)
 	_sfx_bash = _make_player3d("SfxBash", "res://assets/audio/door_bash.wav", 8.0, false)
 
 	_sfx_chase_2d = AudioStreamPlayer.new()
 	_sfx_chase_2d.name = "SfxChase2D"
 	_sfx_chase_2d.bus = "Master"
-	var chase_stream = load("res://assets/audio/scp096_chase.wav")
+	var chase_stream = load("res://assets/audio/scp-096-chasing.mp3")
 	if chase_stream:
 		chase_stream = chase_stream.duplicate()
-		if chase_stream is AudioStreamWAV:
-			(chase_stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+		if chase_stream is AudioStreamMP3:
+			(chase_stream as AudioStreamMP3).loop = true
 		_sfx_chase_2d.stream = chase_stream
 	_sfx_chase_2d.volume_db = 6.0 + _sfx_extra()
 	add_child(_sfx_chase_2d)

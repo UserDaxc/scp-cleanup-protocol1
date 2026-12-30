@@ -6,15 +6,17 @@ extends Node3D
 ## Всё выполнено в виде чёрных силуэтов на чисто белом фоне.
 
 const SCP_MODEL_PATH := "res://assets/models/scp/scp-096.glb"
-const JANITOR_X := -2.15
-const SCP_X := 2.15
+const CAM_X := 2.0           # камера смещена вправо: слева на экране место под карточку-документ
+const JANITOR_X := 1.1
+const SCP_X := 4.6
 const SCP_Z := -0.15
 const SCP_SIT_HEIGHT := 1.55
-const SCP_YAW_DEG := 125.0   # спиной к уборщику (влево) и слегка к камере
+const SCP_YAW_DEG := 95.0    # профиль к камере: видны сидящие ноги, спиной к уборщику
+const GROUND_MARGIN := 0.06  # подъём над полом, чтобы ноги сидячей позы не «проваливались»
 
 # Точки хвата на швабре в локальных координатах узла _mop
-const GRIP_R := Vector3(0.0, 0.12, 0.08)
-const GRIP_L := Vector3(0.0, -0.20, -0.13)
+const GRIP_R := Vector3(0.0, 0.12, 0.13)
+const GRIP_L := Vector3(0.0, -0.20, 0.00)
 # Плечи в локальных координатах верхней части тела (начало — таз)
 const SHOULDER_R := Vector3(0.22, 0.46, -0.03)
 const SHOULDER_L := Vector3(-0.22, 0.46, -0.03)
@@ -53,7 +55,7 @@ func _process(delta: float) -> void:
 	_mop.rotation.x = deg_to_rad(12.0) * swing * env
 
 	# Корпус чуть наклоняется вместе с движением, руки следуют за ручкой
-	_upper.rotation.x = deg_to_rad(-2.5) * swing * env
+	_upper.rotation.x = deg_to_rad(-10.0) + deg_to_rad(-2.5) * swing * env
 	var sh_r: Vector3 = _upper.transform * SHOULDER_R
 	var sh_l: Vector3 = _upper.transform * SHOULDER_L
 	var hand_r: Vector3 = _mop.position + (_mop.transform.basis * GRIP_R)
@@ -92,9 +94,9 @@ func _build_scene() -> void:
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
 	camera.fov = 45.0
-	camera.position = Vector3(0.0, 1.55, 8.6)
+	camera.position = Vector3(CAM_X, 1.55, 8.6)
 	add_child(camera)
-	camera.look_at(Vector3(0.0, 0.90, 0.0), Vector3.UP)
+	camera.look_at(Vector3(CAM_X, 0.90, 0.0), Vector3.UP)
 	camera.current = true
 
 	# Пол и стена — чисто белые (незатенённые), силуэты читаются без серых тонов
@@ -184,12 +186,12 @@ func _build_janitor() -> void:
 	# ---- Швабра: древко, шарнир, держатель и мокрые пряди ----
 	_mop = Node3D.new()
 	_mop.name = "Mop"
-	_mop.position = Vector3(0.0, 1.06, -0.36)
+	_mop.position = Vector3(0.0, 1.02, -0.42)
 	_mop_base = _mop.position
 	janitor.add_child(_mop)
 
 	var top := Vector3(0.0, 0.28, 0.19)
-	var dir := Vector3(0.0, -0.96, -0.64)   # от рук вниз-вперёд к полу
+	var dir := Vector3(0.0, -0.99, -0.30)   # ручка почти вертикально, как на пиктограмме
 	_limb(_mop, top, dir, 0.024, 0.024)
 	_limb(_mop, GRIP_R + Vector3(0.0, 0.05, 0.0), GRIP_L - Vector3(0.0, 0.05, 0.0), 0.028, 0.028)
 	_ellipsoid(_mop, 0.032, top, Vector3.ONE)
@@ -220,14 +222,14 @@ func _box(parent: Node, size: Vector3, pos: Vector3) -> void:
 	_mi(parent, mesh, pos)
 
 
-func _ellipsoid(parent: Node, radius: float, pos: Vector3, scale: Vector3) -> void:
+func _ellipsoid(parent: Node, radius: float, pos: Vector3, scale_mult: Vector3) -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
 	mesh.radial_segments = 16
 	mesh.rings = 8
 	var m := _mi(parent, mesh, pos)
-	m.scale = scale
+	m.scale = scale_mult
 
 
 func _joint(parent: Node, pos: Vector3, radius: float) -> void:
@@ -269,10 +271,10 @@ func _dynamic_limb(parent: Node, r0: float, r1: float) -> MeshInstance3D:
 
 func _set_limb(m: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 	var d := b - a
-	var len := maxf(d.length(), 0.01)
+	var seg_len := maxf(d.length(), 0.01)
 	var mesh := m.mesh as CylinderMesh
-	mesh.height = len
-	m.transform = Transform3D(Basis(Quaternion(Vector3.UP, d / len)), (a + b) * 0.5)
+	mesh.height = seg_len
+	m.transform = Transform3D(Basis(Quaternion(Vector3.UP, d / seg_len)), (a + b) * 0.5)
 
 
 ## Простая двухсуставная рука: локоть смещён наружу и чуть назад
@@ -319,6 +321,9 @@ func _load_scp_096() -> void:
 
 	var skel := scp.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skel:
+		# Ждём один кадр: после seek позы костей обновляются на следующем
+		# апдейте скелета, иначе размер посчитается по стоящей rest-позе
+		await get_tree().process_frame
 		_fit_sitting_scp(scp, skel, SCP_SIT_HEIGHT, Vector3(SCP_X, 0.0, SCP_Z))
 
 
@@ -342,7 +347,7 @@ func _fit_sitting_scp(model: Node3D, skel: Skeleton3D, target_height: float, tar
 	model.scale *= target_height / height
 	box = _skeleton_aabb(skel)
 	var bottom_center := Vector3(box.get_center().x, box.position.y, box.get_center().z)
-	model.global_position += target_pos - bottom_center
+	model.global_position += target_pos - bottom_center + Vector3(0.0, GROUND_MARGIN, 0.0)
 
 
 func _skeleton_aabb(skel: Skeleton3D) -> AABB:

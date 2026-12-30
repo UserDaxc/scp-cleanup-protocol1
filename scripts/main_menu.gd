@@ -1,12 +1,15 @@
 extends Control
 
-## Главное меню — строго чёрно-белая стилистика: всё белое, человечки чёрные.
-## 3D-сцена-моделька (уборщик со шваброй + сидящий SCP-096) подключается
-## через SubViewportContainer + SubViewport: обычный Viewport в .tscn
-## в Godot 4.8 не переживает инстанцирование.
+## Главное меню — документ Фонда SCP:
+## белая «форма» с чёрными плашками и рамками, красным штампом секретности,
+## эмблемой-пиктограммой уборщика и живой 3D-диорамой справа
+## (уборщик со шваброй + сидящий SCP-096).
+## 3D-сцена подключается через SubViewportContainer + SubViewport: обычный
+## Viewport в .tscn в Godot 4.8 не переживает инстанцирование.
 ## После гибели от SCP-173 показывается экран загрузки с фактами о выживании.
 
 const MENU_DIORAMA := preload("res://scenes/menu/menu_diorama.tscn")
+const JANITOR_ICON_PATH := "res://assets/ui/janitor_icon.png"
 
 const SCP173_FACTS := [
 	"Не отводите взгляд от SCP-173 ни на секунду. Пока на него смотрят — это просто бетонная статуя.",
@@ -26,6 +29,7 @@ const SCP173_FACTS := [
 @onready var footer_label: Label = $Footer
 @onready var fade_rect: ColorRect = $FadeRect
 @onready var white_backdrop: ColorRect = $WhiteBackdrop
+@onready var buttons_box: VBoxContainer = $VBoxContainer
 
 var _leaving := false
 var _facts_overlay: Control
@@ -33,13 +37,14 @@ var _has_shown_death_facts := false
 
 
 func _ready() -> void:
-	_apply_black_white_theme()
 	start_button.pressed.connect(_on_start_pressed)
 	upgrades_button.pressed.connect(_on_upgrades_pressed)
 	settings_button.pressed.connect(_on_settings_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
 
 	_build_backdrop()
+	_build_document_ui()
+	_apply_black_white_theme()
 
 	# Плавное появление меню
 	modulate.a = 0.0
@@ -55,6 +60,221 @@ func _ready() -> void:
 
 
 # ============================================================
+#  Композиция документа: плашки, рамки, карточка, штамп
+# ============================================================
+
+func _build_document_ui() -> void:
+	var black := Color(0, 0, 0, 1)
+	var white := Color(1, 1, 1, 1)
+	var grey := Color(0.28, 0.28, 0.28, 1)
+	var red := Color(0.70, 0.05, 0.05, 1)
+
+	# --- Верхняя плашка документа ---
+	var top_bar := ColorRect.new()
+	top_bar.name = "TopBar"
+	top_bar.color = black
+	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top_bar.offset_bottom = 46.0
+	add_child(top_bar)
+
+	var top_left := Label.new()
+	top_left.text = "SCP FOUNDATION // SECURE · CONTAIN · PROTECT"
+	top_left.add_theme_font_size_override("font_size", 16)
+	top_left.add_theme_color_override("font_color", white)
+	top_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_left.offset_left = 42.0
+	top_left.offset_top = 11.0
+	top_left.offset_right = 960.0
+	top_left.offset_bottom = 40.0
+	top_bar.add_child(top_left)
+
+	var top_right := Label.new()
+	top_right.text = "ФОРМА 999-М // СОВЕРШЕННО СЕКРЕТНО"
+	top_right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	top_right.add_theme_font_size_override("font_size", 16)
+	top_right.add_theme_color_override("font_color", white)
+	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_right.offset_left = 960.0
+	top_right.offset_top = 11.0
+	top_right.offset_right = -42.0
+	top_right.offset_bottom = 40.0
+	top_bar.add_child(top_right)
+
+	# --- Нижняя плашка документа ---
+	var bottom_bar := ColorRect.new()
+	bottom_bar.name = "BottomBar"
+	bottom_bar.color = black
+	bottom_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_bar.offset_top = -46.0
+	add_child(bottom_bar)
+
+	_reset_layout(footer_label)
+	_reparent(footer_label, bottom_bar)
+	footer_label.text = "SITE-19 • ОТДЕЛ УБОРКИ И СОДЕРЖАНИЯ // СМЕНА: НОЧНАЯ • РАБОТНИК: ██████"
+	footer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer_label.add_theme_font_size_override("font_size", 15)
+	footer_label.add_theme_color_override("font_color", white)
+	footer_label.offset_left = 42.0
+	footer_label.offset_top = 12.0
+	footer_label.offset_right = -42.0
+	footer_label.offset_bottom = 42.0
+
+	# --- Вертикальные линии рамки документа ---
+	for x in [26.0, 1892.0]:
+		var line := ColorRect.new()
+		line.color = black
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.anchor_top = 0.0
+		line.anchor_bottom = 1.0
+		line.offset_left = x
+		line.offset_right = x + 2.0
+		line.offset_top = 46.0
+		line.offset_bottom = -46.0
+		add_child(line)
+
+	# --- Белая карточка-документ слева ---
+	var card := PanelContainer.new()
+	card.name = "DocCard"
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = white
+	csb.border_color = black
+	csb.set_border_width_all(3)
+	csb.content_margin_left = 30.0
+	csb.content_margin_right = 30.0
+	csb.content_margin_top = 26.0
+	csb.content_margin_bottom = 26.0
+	card.add_theme_stylebox_override("panel", csb)
+	card.position = Vector2(90.0, 110.0)
+	card.size = Vector2(680.0, 800.0)
+	add_child(card)
+
+	var cv := VBoxContainer.new()
+	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_theme_constant_override("separation", 14)
+	card.add_child(cv)
+
+	# Эмблема: пиктограмма уборщика + шапка документа
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("separation", 20)
+	cv.add_child(head)
+
+	if ResourceLoader.exists(JANITOR_ICON_PATH):
+		var icon := TextureRect.new()
+		icon.name = "JanitorIcon"
+		icon.texture = load(JANITOR_ICON_PATH)
+		icon.custom_minimum_size = Vector2(122, 122)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head.add_child(icon)
+
+	var head_text := VBoxContainer.new()
+	head_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head_text.add_theme_constant_override("separation", 6)
+	head_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(head_text)
+
+	var org := Label.new()
+	org.text = "ФОНД SCP // ОТДЕЛ МАТЕРИАЛЬНО-ТЕХНИЧЕСКОГО ОБЕСПЕЧЕНИЯ"
+	org.add_theme_font_size_override("font_size", 15)
+	org.add_theme_color_override("font_color", grey)
+	org.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head_text.add_child(org)
+
+	_reset_layout(title_label)
+	_reparent(title_label, head_text)
+	title_label.text = "SCP: CLEANUP PROTOCOL"
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title_label.add_theme_font_size_override("font_size", 42)
+	title_label.add_theme_color_override("font_color", black)
+
+	_reset_layout(subtitle_label)
+	_reparent(subtitle_label, head_text)
+	subtitle_label.text = "SECURE. CONTAIN. CLEAN."
+	subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	subtitle_label.add_theme_font_size_override("font_size", 19)
+	subtitle_label.add_theme_color_override("font_color", grey)
+
+	var rule := ColorRect.new()
+	rule.color = black
+	rule.custom_minimum_size = Vector2(0, 3)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_child(rule)
+
+	var fields := Label.new()
+	fields.text = "ОБЪЕКТ: SCP-999 И СОПУТСТВУЮЩИЕ ЗАГРЯЗНЕНИЯ\nКЛАСС: EUCLID    ДОПУСК: УРОВЕНЬ 2/999\nОТДЕЛ: ██████ УБОРКИ И СОДЕРЖАНИЯ\nСТАТУС СМЕНЫ: ██████████ (ЖДЁТ РАБОТНИКА)"
+	fields.add_theme_font_size_override("font_size", 16)
+	fields.add_theme_color_override("font_color", Color(0.12, 0.12, 0.12, 1))
+	fields.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_child(fields)
+
+	_reset_layout(buttons_box)
+	_reparent(buttons_box, cv)
+	buttons_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons_box.add_theme_constant_override("separation", 12)
+	start_button.text = "[01]  НАЧАТЬ СМЕНУ"
+	upgrades_button.text = "[02]  УЛУЧШЕНИЯ"
+	settings_button.text = "[03]  НАСТРОЙКИ"
+	quit_button.text = "[04]  ВЫХОД"
+
+	var hint := Label.new()
+	hint.text = "Выберите действие. Документ изъят по форме 999-М."
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.45, 1))
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_child(hint)
+
+	# --- Красный штамп секретности справа сверху ---
+	var stamp := Label.new()
+	stamp.name = "ClassStamp"
+	stamp.text = "СОВЕРШЕННО СЕКРЕТНО\nДОПУСК 2/999"
+	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stamp.add_theme_font_size_override("font_size", 30)
+	stamp.add_theme_color_override("font_color", red)
+	var ssb := StyleBoxFlat.new()
+	ssb.bg_color = Color(1, 1, 1, 0)
+	ssb.border_color = red
+	ssb.set_border_width_all(4)
+	ssb.content_margin_left = 18.0
+	ssb.content_margin_right = 18.0
+	ssb.content_margin_top = 10.0
+	ssb.content_margin_bottom = 10.0
+	stamp.add_theme_stylebox_override("normal", ssb)
+	stamp.rotation = -0.09
+	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stamp.anchor_left = 1.0
+	stamp.anchor_right = 1.0
+	stamp.offset_left = -560.0
+	stamp.offset_top = 92.0
+	stamp.offset_right = -90.0
+	stamp.offset_bottom = 208.0
+	add_child(stamp)
+
+	# FadeRect всегда поверх всего
+	move_child(fade_rect, get_child_count() - 1)
+
+
+func _reset_layout(node: Control) -> void:
+	node.anchor_left = 0.0
+	node.anchor_top = 0.0
+	node.anchor_right = 0.0
+	node.anchor_bottom = 0.0
+	node.offset_left = 0.0
+	node.offset_top = 0.0
+	node.offset_right = 0.0
+	node.offset_bottom = 0.0
+
+
+func _reparent(node: Node, new_parent: Node) -> void:
+	node.get_parent().remove_child(node)
+	new_parent.add_child(node)
+
+
+# ============================================================
 #  Тема: белый фон, чёрный текст и рамки
 # ============================================================
 
@@ -65,10 +285,6 @@ func _apply_black_white_theme() -> void:
 	white_backdrop.color = white
 	white_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	move_child(white_backdrop, 0)
-
-	title_label.add_theme_color_override("font_color", black)
-	subtitle_label.add_theme_color_override("font_color", black)
-	footer_label.add_theme_color_override("font_color", black)
 
 	for button in [start_button, upgrades_button, settings_button, quit_button]:
 		button.add_theme_stylebox_override("normal", _btn_style(white, black))
@@ -83,6 +299,8 @@ func _apply_black_white_theme() -> void:
 		button.add_theme_color_override("font_pressed_color", white)
 		button.add_theme_color_override("font_hover_pressed_color", white)
 		button.add_theme_color_override("font_disabled_color", Color(0, 0, 0, 0.35))
+		button.add_theme_font_size_override("font_size", 22)
+		button.custom_minimum_size = Vector2(0, 54)
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	# ВАЖНО: прозрачный FadeRect не должен перехватывать клики по кнопкам
