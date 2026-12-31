@@ -536,7 +536,7 @@ func die_by_scp096() -> void:
 	tween.tween_property(black, "modulate:a", 1.0, 0.55)
 	tween.tween_callback(func():
 		GameData.set_meta("death_fact_kind", "scp_096")
-		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
 
 
 # ============================================================
