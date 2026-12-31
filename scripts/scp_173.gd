@@ -85,7 +85,10 @@ func _is_watched() -> bool:
 
 	# Стены rooms находятся на слое 1; проверяем, что взгляд не проходит сквозь них
 	var space := get_world_3d().direct_space_state
-	var query := PhysicsRayQueryParameters3D.create(eye, aim_point, 1, [player.get_rid()])
+	var excluded: Array[RID] = []
+	if player is CollisionObject3D:
+		excluded.append((player as CollisionObject3D).get_rid())
+	var query := PhysicsRayQueryParameters3D.create(eye, aim_point, 1, excluded)
 	var hit := space.intersect_ray(query)
 	if not hit.is_empty() and hit["position"].distance_to(eye) < dist - 0.35:
 		return false
