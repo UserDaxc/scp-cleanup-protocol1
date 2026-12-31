@@ -91,6 +91,15 @@ func _apply_mouse_mode() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+func _ensure_key_action(action: StringName, key: Key) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	if not InputMap.action_has_event(action, event):
+		InputMap.action_add_event(action, event)
+
+
 func _ensure_input_actions() -> void:
 	_ensure_key_action(&"jump", KEY_SPACE)
 	_ensure_key_action(&"flashlight", KEY_F)
