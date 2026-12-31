@@ -37,7 +37,8 @@ var _sfx_chase_2d: AudioStreamPlayer
 var _ambient_allowed := true
 var _door_prompt: Label3D
 var _anim: AnimationPlayer
-var _anims: Dictionary = var _e_prev := false
+var _anims: Dictionary = {}
+var _e_prev := false
 
 
 func setup(target_model: Node3D, target_player: Node3D, containment_door: Node3D = null) -> void:
@@ -215,8 +216,8 @@ func _update_chamber_ambient() -> void:
 	if dist <= CHAMBER_AUDIO_DIST:
 		if not _sfx_idle.playing:
 			_sfx_idle.play()
-	var t := 1.0 - clampf(dist / CHAMBER_AUDIO_DIST, 0.0, 1.0)
-	_sfx_idle.volume_db = lerpf(-18.0, -2.0, t) + _sfx_extra()
+		var t := 1.0 - clampf(dist / CHAMBER_AUDIO_DIST, 0.0, 1.0)
+		_sfx_idle.volume_db = lerpf(-18.0, -2.0, t) + _sfx_extra()
 	else:
 		if _sfx_idle.playing:
 			_sfx_idle.stop()
@@ -235,7 +236,10 @@ func _is_face_viewed() -> bool:
 	if forward.dot(to_face / dist) < FACE_VIEW_DOT:
 		return false
 	var space := get_world_3d().direct_space_state
-	var query := PhysicsRayQueryParameters3D.create(cam.global_position, face_pos, 1, [player.get_rid()])
+	var excluded: Array[RID] = []
+	if player is CollisionObject3D:
+		excluded.append((player as CollisionObject3D).get_rid())
+	var query := PhysicsRayQueryParameters3D.create(cam.global_position, face_pos, 1, excluded)
 	var hit := space.intersect_ray(query)
 	if not hit.is_empty() and hit["position"].distance_to(cam.global_position) < dist - 0.25:
 		return false
@@ -416,7 +420,7 @@ func _update_door_prompt() -> void:
 	var dist := player.global_position.distance_to(door.global_position)
 	_door_prompt.visible = dist <= DOOR_INTERACT_DIST
 	if _door_prompt.visible:
-		_door_prompt.text = (door_open ? "[E] Закрыть дверь" : "[E] Открыть дверь камеры")
+		_door_prompt.text = ("[E] Закрыть дверь" if door_open else "[E] Открыть дверь камеры")
 
 
 func _try_door_interact() -> void:
